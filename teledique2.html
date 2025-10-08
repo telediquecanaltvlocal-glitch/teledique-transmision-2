@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Teledique — Canal Local</title>
+  <meta name="description" content="Página de transmisión para Teledique Canal Local — integra reproductor HLS y configuraciones para vMix." />
+  <!-- Estilos sencillos, colores basados en la bandera de Arjona (blanco, verde, amarillo) -->
+  <style>
+    :root{
+      --blanco: #ffffff;
+      --verde: #0b8a3f; /* tono verde — ajustable */
+      --amarillo: #f2c900; /* tono amarillo — ajustable */
+      --gris: #f4f4f6;
+      --max-width: 1100px;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0; background:var(--gris); color:#111}
+    .container{max-width:var(--max-width); margin:28px auto; background:var(--blanco); border-radius:12px; overflow:hidden; box-shadow:0 8px 30px rgba(2,6,23,0.08)}
+    header{display:flex; align-items:center; gap:16px; padding:18px 24px; background:linear-gradient(90deg,var(--verde), var(--amarillo)); color:var(--blanco)}
+    header .brand{display:flex; align-items:center; gap:14px}
+    .logo{width:68px; height:48px; background:var(--blanco); border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--verde)}
+    .title{font-size:20px; font-weight:700}
+    .subtitle{font-size:12px; opacity:.95}
+
+    main{display:flex; gap:20px; padding:22px}
+    .left{flex:1}
+    .player-wrap{background:#000; border-radius:8px; overflow:hidden; position:relative}
+    video{width:100%; height:100%; display:block; background:#000}
+    .player-meta{display:flex; justify-content:space-between; padding:10px 6px}
+    .badge{background:var(--verde); color:var(--blanco); padding:6px 10px; border-radius:20px; font-weight:600}
+
+    .right{width:360px}
+    .card{background:linear-gradient(180deg,var(--blanco),#fcfcfc); padding:14px; border-radius:8px; margin-bottom:14px}
+    label{display:block; font-size:13px; margin-bottom:6px}
+    input[type=text], textarea{width:100%; padding:10px; border:1px solid #e6e6e9; border-radius:8px}
+    button{cursor:pointer; border:0; background:var(--verde); color:var(--blanco); padding:10px 12px; border-radius:8px; font-weight:700}
+    .muted{color:#666; font-size:13px}
+    pre{background:#0b0b0b; color:#e6e6e6; padding:12px; border-radius:8px; overflow:auto; font-size:13px}
+    footer{padding:12px 18px; font-size:13px; color:#444; text-align:center}
+
+    /* responsive */
+    @media (max-width:920px){main{flex-direction:column} .right{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">TD</div>
+        <div>
+          <div class="title">Teledique — Canal Local</div>
+          <div class="subtitle">Tu señal local · Arjona, Bolívar</div>
+        </div>
+      </div>
+      <div style="margin-left:auto" class="muted">Transmisión en vivo • Configurable para vMix</div>
+    </header>
+
+    <main>
+      <section class="left">
+        <div class="player-wrap">
+          <video id="player" controls playsinline poster="">
+            <!-- El src será seteado por JavaScript para HLS o progressive -->
+            Su navegador no soporta video HTML5.
+          </video>
+        </div>
+        <div class="player-meta">
+          <div>
+            <div style="font-weight:700">En vivo: <span id="liveTitle">- Sin fuente</span></div>
+            <div class="muted">Resolución: <span id="playerInfo">Auto</span></div>
+          </div>
+          <div class="badge">Teledique</div>
+        </div>
+
+        <div style="margin-top:14px" class="card">
+          <strong>Descripción</strong>
+          <p class="muted">Página sencilla para alojar la transmisión HLS de tu canal. Pega la URL HLS (.m3u8) abajo y presiona "Cargar". También encontrarás instrucciones rápidas para configurar vMix como encoder hacia un servidor RTMP.</p>
+        </div>
+      </section>
+
+      <aside class="right">
+        <div class="card">
+          <label for="hls">URL HLS (.m3u8)</label>
+          <input id="hls" type="text" placeholder="https://tu-servidor/live/stream.m3u8" />
+          <div style="height:8px"></div>
+          <button id="loadBtn">Cargar transmisión</button>
+        </div>
+
+        <div class="card">
+          <strong>Configuración de vMix (ejemplo)</strong>
+          <p class="muted">Rellena los datos de tu servidor RTMP y copia la configuración a vMix → Settings → Outputs/Stream → Service: Custom RTMP.</p>
+          <label>RTMP URL</label>
+          <input id="rtmpUrl" type="text" placeholder="rtmp://tu-servidor/live" />
+          <label>Stream key</label>
+          <input id="streamKey" type="text" placeholder="tu_stream_key" />
+          <div style="height:8px"></div>
+          <button id="copyVmix">Copiar comando vMix</button>
+          <div style="height:8px"></div>
+          <pre id="vmixSnippet">Service: Custom RTMP
+URL: rtmp://TU_SERVIDOR/live
+Stream Key: TU_STREAM_KEY
+Preset: 720p @ 3500kbps (recomendado para conexiones estables)
+</pre>
+        </div>
+
+        <div class="card">
+          <strong>Accesos / Recomendaciones</strong>
+          <ul style="padding-left:18px; margin:8px 0">
+            <li class="muted">Soporta HLS (.m3u8). Si recibes RTMP en tu servidor, convierte a HLS para el reproductor.</li>
+            <li class="muted">Prueba local con OBS/vMix → RTMP a tu servidor de pruebas (ej. nginx-rtmp o Wowza).</li>
+            <li class="muted">Ajusta bitrate según tu conexión de subida.</li>
+          </ul>
+        </div>
+
+      </aside>
+    </main>
+
+    <footer>
+      Hecho para <strong>Teledique Canal Local</strong> · Colores inspirados en la bandera de Arjona (blanco, verde, amarillo).
+    </footer>
+  </div>
+
+  <!-- Librería HLS.js CDN (para reproducir .m3u8 en navegadores que no soportan nativamente HLS) -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.4.0/dist/hls.min.js"></script>
+  <script>
+    const loadBtn = document.getElementById('loadBtn');
+    const hlsInput = document.getElementById('hls');
+    const player = document.getElementById('player');
+    const liveTitle = document.getElementById('liveTitle');
+    const playerInfo = document.getElementById('playerInfo');
+    const rtmpUrl = document.getElementById('rtmpUrl');
+    const streamKey = document.getElementById('streamKey');
+    const copyVmix = document.getElementById('copyVmix');
+    const vmixSnippet = document.getElementById('vmixSnippet');
+
+    function setPlayerInfo(text){ playerInfo.textContent = text }
+
+    loadBtn.addEventListener('click', ()=>{
+      const url = hlsInput.value.trim();
+      if(!url){ alert('Pega aquí la URL .m3u8 de tu transmisión'); return }
+      liveTitle.textContent = url.split('/').pop();
+
+      if(Hls.isSupported()){
+        if(window.hlsInstance){ window.hlsInstance.destroy(); }
+        const hls = new Hls();
+        window.hlsInstance = hls;
+        hls.loadSource(url);
+        hls.attachMedia(player);
+        hls.on(Hls.Events.MANIFEST_PARSED, ()=>{
+          player.play();
+          setPlayerInfo('HLS detectado (manifiesto)');
+        });
+        hls.on(Hls.Events.ERROR,(event,data)=>{
+          console.error('HLS error',event,data);
+          setPlayerInfo('Error HLS: '+data.type);
+        });
+      } else if(player.canPlayType('application/vnd.apple.mpegurl')){
+        player.src = url;
+        player.addEventListener('loadedmetadata', ()=> player.play());
+        setPlayerInfo('Reproductor nativo HLS');
+      } else {
+        alert('Tu navegador no soporta HLS. Prueba con Chrome/Firefox en escritorio o Safari en iOS.');
+      }
+    });
+
+    copyVmix.addEventListener('click', ()=>{
+      const rtmp = rtmpUrl.value.trim() || 'rtmp://TU_SERVIDOR/live';
+      const key = streamKey.value.trim() || 'TU_STREAM_KEY';
+      const text = `Service: Custom RTMP\nURL: ${rtmp}\nStream Key: ${key}\nPreset: 1280x720 @ 3500 kbps\nNotes: En vMix -> Settings -> Outputs/Stream -> Service: Custom RTMP -> URL + Stream Key`;
+      navigator.clipboard.writeText(text).then(()=>{
+        vmixSnippet.textContent = text;
+        alert('Configuración copiada al portapapeles. Pégala en vMix.');
+      }).catch(()=> alert('No fue posible copiar. Selecciona y copia manualmente.'));
+    });
+
+    // Muestra configuración por defecto
+    vmixSnippet.textContent = `Service: Custom RTMP\nURL: rtmp://TU_SERVIDOR/live\nStream Key: TU_STREAM_KEY\nPreset: 1280x720 @ 3500 kbps\nNotes: En vMix -> Settings -> Outputs/Stream -> Service: Custom RTMP -> URL + Stream Key`;
+  </script>
+</body>
+</html>
